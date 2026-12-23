@@ -21,6 +21,9 @@ spec:
   {{- if and $s.loadBalancerClass (eq $s.type "LoadBalancer") }}
   loadBalancerClass: {{ $s.loadBalancerClass }}
   {{- end }}
+  {{- if eq $s.type "LoadBalancer" }}
+  allocateLoadBalancerNodePorts: {{ $s.allocateLoadBalancerNodePorts }}
+  {{- end }}
   ports:
     # The same port outside and inside: Tor announces the one it listens on
     - name: orport

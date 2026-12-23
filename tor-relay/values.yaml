@@ -134,6 +134,10 @@ service:
   externalTrafficPolicy: ""
   # -- `loadBalancerClass` of a `LoadBalancer` Service.
   loadBalancerClass: ""
+  # -- Whether a `LoadBalancer` Service also takes node ports. `false` opens no
+  # port on the nodes, where the load balancer does not need them (Cilium,
+  # MetalLB, kube-vip); a quota of `services.nodeports: 0` rejects it otherwise.
+  allocateLoadBalancerNodePorts: true
   # -- Node ports of a `NodePort` Service, `orPort` and `obfs4Port`. Empty:
   # Kubernetes picks them, and they will not match the ports Tor announces.
   nodePorts:

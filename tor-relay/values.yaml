@@ -8,9 +8,10 @@ image:
   # user `debian-tor` (UID 101). It serves every mode: the chart writes its own
   # torrc and runs `tor` directly, without the image's start script.
   repository: docker.io/thetorproject/obfs4-bridge
-  # -- Image tag. Empty uses the chart's appVersion. Append `@sha256:<digest>`
-  # to pin it.
-  tag: ""
+  # -- Image tag, with its digest. The Tor Project publishes only `latest` for
+  # this image since v0.25, so the digest is the version: Tor 0.4.9.15 and
+  # lyrebird 0.9.0. Required.
+  tag: "latest@sha256:154072785c6759f8524368f0dcc2f38e4fc5b5a327f1d0b901ff4f11d5fb282c"
   # -- Image pull policy.
   pullPolicy: IfNotPresent
 

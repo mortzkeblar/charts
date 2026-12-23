@@ -169,7 +169,7 @@ accepts.
 | Key | Default | Description |
 |---|---|---|
 | `image.repository` | `docker.io/thetorproject/obfs4-bridge` | Image repository |
-| `image.tag` | `""` | Tag; empty uses the appVersion. Append `@sha256:` to pin |
+| `image.tag` | `latest@sha256:…` | Tag and digest; required. The image has only `latest` since v0.25 |
 | `relay.mode` | `bridge` | `bridge`, `middle` or `exit` |
 | `relay.nickname` | `""` | Nickname, required: 1 to 19 letters and digits |
 | `relay.contactInfo` | `""` | `ContactInfo`, required |

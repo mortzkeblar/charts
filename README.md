@@ -6,6 +6,7 @@ Helm charts I use in my homelab.
 |---|---|
 | [proxmox-talos-cluster](proxmox-talos-cluster) | Talos Linux cluster on Proxmox VE, managed by Cluster API |
 | [searxng](searxng) | SearXNG metasearch engine, with optional Valkey |
+| [silverbullet](silverbullet) | SilverBullet 3 server, with a space restored from Git when its disk comes back empty |
 
 `memos/` is a work in progress and is not published yet.
 
@@ -33,4 +34,6 @@ not in the registry yet.
 
 [Apache License 2.0](LICENSE). searxng is a derivative of
 [techpipe-io/searxng-helm-chart](https://github.com/techpipe-io/searxng-helm-chart),
-see its [NOTICE](searxng/NOTICE).
+see its [NOTICE](searxng/NOTICE). silverbullet is a derivative of
+[stone/helm-charts](https://github.com/stone/helm-charts) (MIT), see its
+[NOTICE](silverbullet/NOTICE).

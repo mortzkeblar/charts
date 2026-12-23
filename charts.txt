@@ -2,3 +2,4 @@
 # memos is left out until its upstream license is sorted out.
 proxmox-talos-cluster
 searxng
+silverbullet

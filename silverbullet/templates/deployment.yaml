@@ -1,0 +1,169 @@
+{{- /*
+Modified from stone/helm-charts silverbullet 1.0.2 (MIT): SilverBullet 3 data
+folder and environment, Recreate strategy, restore init container, git
+configuration, probes on /.instance; SilverBullet 2 variables removed.
+*/ -}}
+{{- $git := or (include "silverbullet.gitCredentials" .) .Values.git.restore.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "silverbullet.fullname" . }}
+  labels:
+    {{- include "silverbullet.labels" . | nindent 4 }}
+spec:
+  # One server owns the data folder: never two pods on it, not even during a rollout
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "silverbullet.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        checksum/git: {{ include (print $.Template.BasePath "/configmap-git.yaml") . | sha256sum }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "silverbullet.labels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "silverbullet.serviceAccountName" . }}
+      automountServiceAccountToken: {{ .Values.serviceAccount.automount }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      {{- if .Values.git.restore.enabled }}
+      initContainers:
+        - name: restore
+          image: {{ include "silverbullet.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          command: ["bash", "/etc/silverbullet/git/restore.sh"]
+          env:
+            {{- include "silverbullet.gitEnv" . | nindent 12 }}
+            - name: RESTORE_URL
+              value: {{ .Values.git.restore.url | quote }}
+            - name: RESTORE_BRANCH
+              value: {{ .Values.git.restore.branch | quote }}
+            - name: RESTORE_PATH
+              value: {{ .Values.git.restore.path | quote }}
+          volumeMounts:
+            {{- include "silverbullet.volumeMounts" . | nindent 12 }}
+      {{- end }}
+      containers:
+        - name: silverbullet
+          image: {{ include "silverbullet.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+            {{- if .Values.silverbullet.metrics.enabled }}
+            - name: metrics
+              containerPort: {{ .Values.silverbullet.metrics.port }}
+              protocol: TCP
+            {{- end }}
+          env:
+            {{- include "silverbullet.gitEnv" . | nindent 12 }}
+            - name: SB_PORT
+              value: "3000"
+            {{- if not .Values.silverbullet.updateCheck }}
+            - name: SB_UPDATE_CHECK
+              value: "0"
+            {{- end }}
+            {{- with .Values.silverbullet.sessionDays }}
+            - name: SB_SESSION_DAYS
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.silverbullet.trustedProxies }}
+            - name: SB_TRUSTED_PROXIES
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.silverbullet.fsWatch }}
+            - name: SB_FS_WATCH
+              value: {{ . | quote }}
+            {{- end }}
+            {{- if .Values.silverbullet.disableServiceWorker }}
+            - name: SB_DISABLE_SERVICE_WORKER
+              value: "1"
+            {{- end }}
+            {{- if .Values.silverbullet.metrics.enabled }}
+            - name: SB_METRICS_PORT
+              value: {{ .Values.silverbullet.metrics.port | quote }}
+            {{- end }}
+            {{- with .Values.silverbullet.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- with .Values.silverbullet.extraEnvFrom }}
+          envFrom:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- if .Values.probes.startup.enabled }}
+          startupProbe:
+            {{- omit .Values.probes.startup "enabled" | toYaml | nindent 12 }}
+          {{- end }}
+          {{- if .Values.probes.readiness.enabled }}
+          readinessProbe:
+            {{- omit .Values.probes.readiness "enabled" | toYaml | nindent 12 }}
+          {{- end }}
+          {{- if .Values.probes.liveness.enabled }}
+          livenessProbe:
+            {{- omit .Values.probes.liveness "enabled" | toYaml | nindent 12 }}
+          {{- end }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            {{- include "silverbullet.volumeMounts" . | nindent 12 }}
+            {{- with .Values.volumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+      volumes:
+        - name: data
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "silverbullet.claimName" . }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        - name: tmp
+          emptyDir: {}
+        {{- if $git }}
+        - name: git
+          projected:
+            sources:
+              - configMap:
+                  name: {{ include "silverbullet.fullname" . }}-git
+              {{- if include "silverbullet.gitCredentials" . }}
+              - secret:
+                  name: {{ .Values.git.credentials.existingSecret }}
+                  items:
+                    - key: {{ .Values.git.credentials.key }}
+                      path: credential
+                      mode: 0440
+              {{- end }}
+        {{- end }}
+        {{- with .Values.volumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

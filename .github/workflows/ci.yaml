@@ -38,6 +38,14 @@ jobs:
           helm dependency build searxng
           helm install searxng ./searxng -n searxng -f searxng/ci/default-values.yaml --wait --timeout 5m
           helm test searxng -n searxng --logs
+      - name: Install silverbullet under Pod Security "restricted"
+        run: |
+          kubectl create namespace silverbullet
+          kubectl label namespace silverbullet pod-security.kubernetes.io/enforce=restricted
+          helm install silverbullet ./silverbullet -n silverbullet -f silverbullet/ci/default-values.yaml --wait --timeout 5m
+          kubectl -n silverbullet port-forward svc/silverbullet 3000:3000 &
+          sleep 3
+          curl -fsS http://127.0.0.1:3000/.instance
       - name: Show pods on failure
         if: failure()
-        run: kubectl get pods,events -n searxng -o wide
+        run: kubectl get pods,events -A -o wide

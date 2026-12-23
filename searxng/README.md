@@ -177,6 +177,12 @@ does not check that for you at render time; it's on you to pair
 `valkey.enabled` (bundled subchart) and `externalValkey.*` (URL you manage
 yourself) are mutually exclusive — set at most one.
 
+SearXNG connects to Valkey only when it starts. If Valkey is not up yet, the
+limiter stays off, silently, until SearXNG restarts. So `init-config` waits
+until the host of `SEARXNG_VALKEY_URL` answers
+(`initContainer.waitForValkey`), up to `timeoutSeconds`; then the pod fails
+and Kubernetes retries it.
+
 #### Bundled Valkey
 
 ```yaml

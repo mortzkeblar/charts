@@ -2,8 +2,8 @@ apiVersion: v2
 name: searxng
 description: SearXNG Helm chart with optional built-in Valkey, Ingress, and Gateway API HTTPRoute support
 type: application
-version: 0.1.0
-appVersion: "2026.11.17-b99cf7496"
+version: 0.2.0
+appVersion: "2026.12.22-3d7dbb6a3"
 kubeVersion: ">=1.27.0-0"
 home: https://github.com/mortzkeblar/charts/tree/main/searxng
 icon: https://docs.searxng.org/_static/searxng-wordmark.svg
@@ -31,7 +31,7 @@ annotations:
   artifacthub.io/license: Apache-2.0
   artifacthub.io/images: |
     - name: searxng
-      image: docker.io/searxng/searxng:2026.11.17-b99cf7496
+      image: docker.io/searxng/searxng:2026.12.22-3d7dbb6a3
   artifacthub.io/links: |
     - name: chart source
       url: https://github.com/mortzkeblar/charts/tree/main/searxng

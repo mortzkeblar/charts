@@ -70,6 +70,9 @@ spec:
             {{- toYaml .Values.initContainerSecurityContext | nindent 12 }}
           resources:
             {{- toYaml .Values.initContainer.resources | nindent 12 }}
+          {{- if .Values.initContainer.waitForValkey.enabled }}
+          {{- include "searxng.containerEnv" . | nindent 10 }}
+          {{- end }}
           command:
             - sh
             - -ec
@@ -77,6 +80,20 @@ spec:
               mkdir -p /config-dst
               if [ -d /config-src ]; then cp -R /config-src/. /config-dst/ || true; fi
               if [ -d /config-secret-src ]; then cp -R /config-secret-src/. /config-dst/ || true; fi
+              {{- if .Values.initContainer.waitForValkey.enabled }}
+              # SearXNG connects to Valkey only when it starts: without it, the limiter stays off until a restart
+              if [ -n "${SEARXNG_VALKEY_URL:-}" ]; then
+                hostport=$(echo "$SEARXNG_VALKEY_URL" | sed -E 's#^[a-z]+://([^@/]*@)?([^/?]+).*#\2#')
+                host=${hostport%:*}
+                port=${hostport##*:}
+                [ "$port" != "$hostport" ] || port=6379
+                deadline=$(( $(date +%s) + {{ .Values.initContainer.waitForValkey.timeoutSeconds }} ))
+                until nc -z -w 2 "$host" "$port"; do
+                  [ "$(date +%s)" -lt "$deadline" ] || { echo "Valkey at $host:$port is not reachable" >&2; exit 1; }
+                  sleep 2
+                done
+              fi
+              {{- end }}
           volumeMounts:
             - name: config-runtime
               mountPath: /config-dst
@@ -96,26 +113,7 @@ spec:
             - name: http
               containerPort: 8080
               protocol: TCP
-          {{- if or (eq (include "searxng.createRuntimeEnvSecret" .) "true") (gt (len .Values.env.existingSecrets) 0) (gt (len .Values.env.existingConfigMaps) 0) }}
-          envFrom:
-            {{- if eq (include "searxng.createRuntimeEnvSecret" .) "true" }}
-            - secretRef:
-                name: {{ include "searxng.runtimeEnvSecretName" . }}
-            {{- end }}
-            {{- range .Values.env.existingSecrets }}
-            - secretRef:
-                name: {{ . }}
-            {{- end }}
-            {{- range .Values.env.existingConfigMaps }}
-            - configMapRef:
-                name: {{ . }}
-            {{- end }}
-          {{- end }}
-          {{- $envEntries := include "searxng.envEntries" . }}
-          {{- if $envEntries }}
-          env:
-            {{- $envEntries | nindent 12 }}
-          {{- end }}
+          {{- include "searxng.containerEnv" . | nindent 10 }}
           {{- if .Values.probes.startup.enabled }}
           startupProbe:
             {{- omit .Values.probes.startup "enabled" | toYaml | nindent 12 }}

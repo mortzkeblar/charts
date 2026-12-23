@@ -1,0 +1,62 @@
+{{- $r := .Values.relay }}
+{{- $s := .Values.service }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "tor-relay.fullname" . }}
+  labels:
+    {{- include "tor-relay.labels" . | nindent 4 }}
+    {{- with $s.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  {{- with $s.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ $s.type }}
+  {{- if and $s.externalTrafficPolicy (has $s.type (list "LoadBalancer" "NodePort")) }}
+  externalTrafficPolicy: {{ $s.externalTrafficPolicy }}
+  {{- end }}
+  {{- if and $s.loadBalancerClass (eq $s.type "LoadBalancer") }}
+  loadBalancerClass: {{ $s.loadBalancerClass }}
+  {{- end }}
+  ports:
+    # The same port outside and inside: Tor announces the one it listens on
+    - name: orport
+      port: {{ $r.orPort }}
+      targetPort: orport
+      protocol: TCP
+      {{- if and $s.nodePorts.orPort (eq $s.type "NodePort") }}
+      nodePort: {{ $s.nodePorts.orPort }}
+      {{- end }}
+    {{- if include "tor-relay.bridge" . }}
+    - name: obfs4
+      port: {{ $r.bridge.obfs4Port }}
+      targetPort: obfs4
+      protocol: TCP
+      {{- if and $s.nodePorts.obfs4Port (eq $s.type "NodePort") }}
+      nodePort: {{ $s.nodePorts.obfs4Port }}
+      {{- end }}
+    {{- end }}
+  selector:
+    {{- include "tor-relay.selectorLabels" . | nindent 4 }}
+{{- if $r.metrics.enabled }}
+---
+# Its own Service, inside the cluster: the relay's may be public
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "tor-relay.fullname" . }}-metrics
+  labels:
+    {{- include "tor-relay.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: metrics
+      port: {{ $r.metrics.port }}
+      targetPort: metrics
+      protocol: TCP
+  selector:
+    {{- include "tor-relay.selectorLabels" . | nindent 4 }}
+{{- end }}

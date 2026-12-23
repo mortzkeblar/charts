@@ -1,0 +1,6 @@
+# Used by CI: a middle relay on kind under Pod Security "restricted". It never joins the network
+relay:
+  mode: middle
+  nickname: ChartCiMiddle
+  contactInfo: ci@example.org
+  publishDescriptor: false

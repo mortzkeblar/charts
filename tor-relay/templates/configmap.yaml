@@ -1,0 +1,76 @@
+{{- include "tor-relay.validate" . }}
+{{- $r := .Values.relay }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "tor-relay.fullname" . }}
+  labels:
+    {{- include "tor-relay.labels" . | nindent 4 }}
+data:
+  torrc: |
+    # Written by the tor-relay chart, mode {{ $r.mode }}
+    Nickname {{ $r.nickname }}
+    ContactInfo {{ $r.contactInfo }}
+    {{- with $r.address }}
+    Address {{ . }}
+    {{- end }}
+    ORPort {{ $r.orPort }}
+    {{- if not $r.publishDescriptor }}
+    PublishServerDescriptor 0
+    {{- end }}
+
+    # The volume is mounted on /var/lib/tor, writable by its group: Tor creates
+    # this directory itself, as its owner with mode 0700, or it refuses to start
+    DataDirectory /var/lib/tor/data
+    Log notice stdout
+    RunAsDaemon 0
+    # A relay, not a client
+    SocksPort 0
+
+    {{- with $r.bandwidth.rate }}
+    RelayBandwidthRate {{ . }}
+    {{- end }}
+    {{- with $r.bandwidth.burst }}
+    RelayBandwidthBurst {{ . }}
+    {{- end }}
+    {{- with $r.accounting.max }}
+    AccountingMax {{ . }}
+    {{- end }}
+    {{- with $r.accounting.start }}
+    AccountingStart {{ . }}
+    {{- end }}
+    {{- if and $r.family (ne $r.mode "bridge") }}
+    MyFamily {{ join "," $r.family }}
+    {{- end }}
+
+    {{- if eq $r.mode "exit" }}
+    ExitRelay 1
+    {{- range $r.exit.policy }}
+    ExitPolicy {{ . }}
+    {{- end }}
+    ExitPolicy reject *:*
+    {{- else }}
+    ExitRelay 0
+    ExitPolicy reject *:*
+    {{- end }}
+
+    {{- if include "tor-relay.bridge" . }}
+    BridgeRelay 1
+    ServerTransportPlugin obfs4 exec /usr/bin/lyrebird
+    ServerTransportListenAddr obfs4 0.0.0.0:{{ $r.bridge.obfs4Port }}
+    ExtORPort auto
+    {{- with $r.bridge.distribution }}
+    BridgeDistribution {{ . }}
+    {{- end }}
+    {{- end }}
+
+    {{- if $r.metrics.enabled }}
+    MetricsPort 0.0.0.0:{{ $r.metrics.port }}
+    {{- range $r.metrics.allowedNetworks }}
+    MetricsPortPolicy accept {{ . }}
+    {{- end }}
+    {{- end }}
+    {{- with $r.extraConfig }}
+
+    {{- . | trim | nindent 4 }}
+    {{- end }}

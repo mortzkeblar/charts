@@ -7,6 +7,7 @@ Helm charts I use in my homelab.
 | [proxmox-talos-cluster](proxmox-talos-cluster) | Talos Linux cluster on Proxmox VE, managed by Cluster API |
 | [searxng](searxng) | SearXNG metasearch engine, with optional Valkey |
 | [silverbullet](silverbullet) | SilverBullet 3 server, with a space restored from Git when its disk comes back empty |
+| [tor-relay](tor-relay) | A Tor relay: obfs4 bridge, middle or exit, on the official image of the Tor Project |
 
 `memos/` is a work in progress and is not published yet.
 

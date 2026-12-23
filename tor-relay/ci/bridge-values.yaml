@@ -1,0 +1,16 @@
+# Rendered only: a bridge handed out by nobody, with its metrics
+relay:
+  nickname: ChartCiBridge
+  contactInfo: ci@example.org
+  address: 192.0.2.20
+  bridge:
+    obfs4Port: 8443
+    distribution: none
+  metrics:
+    enabled: true
+    allowedNetworks: [10.0.0.0/8]
+service:
+  type: LoadBalancer
+  labels:
+    example.org/address-pool: public
+  externalTrafficPolicy: Local

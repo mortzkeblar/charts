@@ -3,3 +3,4 @@
 proxmox-talos-cluster
 searxng
 silverbullet
+tor-relay

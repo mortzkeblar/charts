@@ -1,0 +1,37 @@
+apiVersion: v2
+name: tor-relay
+description: A Tor relay (middle/guard, obfs4 bridge or exit) on the official image of the Tor Project
+type: application
+version: 0.1.0
+# The tag of thetorproject/obfs4-bridge: Tor 0.4.9.9 and lyrebird 0.8.1
+appVersion: "v0.25"
+kubeVersion: ">=1.27.0-0"
+home: https://github.com/mortzkeblar/charts/tree/main/tor-relay
+icon: https://community.torproject.org/static/images/tor-logo@2x.png
+sources:
+  - https://github.com/mortzkeblar/charts
+  - https://gitlab.torproject.org/tpo/anti-censorship/docker-obfs4-bridge
+  - https://gitlab.torproject.org/tpo/core/tor
+maintainers:
+  - name: mortzkeblar
+    url: https://github.com/mortzkeblar
+keywords:
+  - tor
+  - relay
+  - bridge
+  - obfs4
+  - privacy
+  - anti-censorship
+annotations:
+  artifacthub.io/category: networking
+  artifacthub.io/license: Apache-2.0
+  artifacthub.io/images: |
+    - name: tor
+      image: docker.io/thetorproject/obfs4-bridge:v0.25
+  artifacthub.io/links: |
+    - name: chart source
+      url: https://github.com/mortzkeblar/charts/tree/main/tor-relay
+    - name: image source
+      url: https://gitlab.torproject.org/tpo/anti-censorship/docker-obfs4-bridge
+    - name: relay operator guide
+      url: https://community.torproject.org/relay/

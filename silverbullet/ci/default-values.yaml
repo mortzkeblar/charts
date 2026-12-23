@@ -1,0 +1,3 @@
+# Used by CI: install on kind under Pod Security "restricted", on the default storage class
+silverbullet:
+  updateCheck: false

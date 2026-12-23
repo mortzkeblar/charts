@@ -1,0 +1,219 @@
+# Default values for the silverbullet chart.
+# SilverBullet keeps its accounts, spaces and notes in one data folder: the
+# chart runs one replica on one persistent volume.
+
+image:
+  # -- Repository of the SilverBullet image, registry included.
+  repository: ghcr.io/silverbulletmd/silverbullet
+  # -- Image tag. Empty uses `<appVersion>-slim`: the image without Chromium,
+  # so the Runtime API is off. Append `@sha256:<digest>` to pin it.
+  tag: ""
+  # -- Image pull policy.
+  pullPolicy: IfNotPresent
+
+# -- Pull secrets for private registries.
+imagePullSecrets: []
+# -- Override the chart name.
+nameOverride: ""
+# -- Override the full name of every object.
+fullnameOverride: ""
+
+serviceAccount:
+  # -- Create a ServiceAccount.
+  create: true
+  # -- Mount its token. SilverBullet never calls the Kubernetes API.
+  automount: false
+  # -- Annotations of the ServiceAccount.
+  annotations: {}
+  # -- Name of the ServiceAccount. Empty uses the full name.
+  name: ""
+
+# -- Annotations of the pod.
+podAnnotations: {}
+# -- Labels of the pod.
+podLabels: {}
+
+# -- Pod security context, Pod Security Standards `restricted`. The image's
+# entrypoint runs the server as the current user when it is not root, so any
+# non-root UID works; `fsGroup` makes the volume writable by it.
+podSecurityContext:
+  runAsUser: 1000
+  runAsGroup: 1000
+  runAsNonRoot: true
+  fsGroup: 1000
+  fsGroupChangePolicy: OnRootMismatch
+  seccompProfile:
+    type: RuntimeDefault
+
+# -- Container security context, shared by the server and the restore init
+# container. The root filesystem is read-only: `/tmp` is an `emptyDir` and the
+# data folder is the volume.
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+service:
+  # -- Service type.
+  type: ClusterIP
+  # -- Service port. The container always listens on 3000.
+  port: 3000
+  # -- Annotations of the Service.
+  annotations: {}
+
+ingress:
+  # -- Create an Ingress.
+  enabled: false
+  # -- Ingress class.
+  className: ""
+  # -- Annotations of the Ingress.
+  annotations: {}
+  # -- Hosts and paths.
+  hosts:
+    - host: silverbullet.local
+      paths:
+        - path: /
+          pathType: Prefix
+  # -- TLS of the Ingress.
+  tls: []
+
+gateway:
+  # -- Create a Gateway API `HTTPRoute` attached to an existing Gateway.
+  enabled: false
+  # -- Gateways the route attaches to. Required when enabled.
+  parentRefs: []
+  # -- Host names of the route.
+  hostnames: []
+  # -- Route filters, such as a `ResponseHeaderModifier` with security headers.
+  filters: []
+  # -- Annotations of the route.
+  annotations: {}
+
+# -- Resources of the server. Memory grows with the size of the space and its
+# search index.
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 512Mi
+
+probes:
+  startup:
+    # -- Enable the startup probe.
+    enabled: true
+    httpGet:
+      # -- The endpoint the image's own HEALTHCHECK uses.
+      path: /.instance
+      port: http
+    periodSeconds: 5
+    failureThreshold: 60
+  readiness:
+    # -- Enable the readiness probe.
+    enabled: true
+    httpGet:
+      path: /.instance
+      port: http
+    periodSeconds: 10
+  liveness:
+    # -- Enable the liveness probe.
+    enabled: true
+    httpGet:
+      path: /.instance
+      port: http
+    periodSeconds: 20
+    failureThreshold: 3
+
+persistence:
+  # -- Keep the data folder on a PersistentVolumeClaim. Off, it is an `emptyDir`
+  # and everything is lost with the pod: only for tests.
+  enabled: true
+  # -- Use this claim instead of creating one, for a volume whose lifecycle is
+  # managed apart from the release.
+  existingClaim: ""
+  # -- Storage class. Empty uses the default; `-` sets `storageClassName: ""`.
+  storageClass: ""
+  # -- Access mode. One replica writes it.
+  accessMode: ReadWriteOnce
+  # -- Size of the volume.
+  size: 5Gi
+  # -- Keep the claim when the release is uninstalled
+  # (`helm.sh/resource-policy: keep`).
+  keep: true
+  # -- Annotations of the claim.
+  annotations: {}
+
+silverbullet:
+  # -- Check once a day for a newer release and for known security issues in
+  # the running one (`SB_UPDATE_CHECK`). It calls silverbullet.md.
+  updateCheck: true
+  # -- Days a browser session stays signed in without use (`SB_SESSION_DAYS`).
+  # Empty keeps the default, 30.
+  sessionDays: ""
+  # -- Exact addresses of the reverse proxies whose `X-Forwarded-For` is
+  # trusted, comma separated (`SB_TRUSTED_PROXIES`). Used for login limits.
+  # It takes no CIDR: leave it empty when the proxy address is not fixed.
+  trustedProxies: ""
+  # -- How changes made on disk by other programs are detected (`SB_FS_WATCH`):
+  # `auto`, `poll` or `off`. Empty keeps `auto`.
+  fsWatch: ""
+  # -- Serve every client without its service worker
+  # (`SB_DISABLE_SERVICE_WORKER`): no offline copy and no sync in browsers.
+  disableServiceWorker: false
+  metrics:
+    # -- Serve Prometheus metrics (`SB_METRICS_PORT`).
+    enabled: false
+    # -- Port of the metrics.
+    port: 9090
+  # -- Extra environment variables of the server.
+  extraEnv: []
+  # -- Extra `envFrom` sources of the server.
+  extraEnvFrom: []
+
+git:
+  credentials:
+    # -- Secret with the credentials of one Git host over HTTPS, used by the
+    # restore below and by Git sync in "Use server credentials" mode. Its key
+    # holds the git credential protocol: a `username=` line and a `password=`
+    # line (for GitLab, any user name and a project access token).
+    existingSecret: ""
+    # -- Key of the Secret.
+    key: credential
+    # -- Only Git URLs under this prefix get the credentials, such as
+    # `https://gitlab.example.com`. Required with `existingSecret`.
+    url: ""
+  restore:
+    # -- Clone a repository into a space folder before the server starts,
+    # when that folder is missing or empty. A server whose disk comes back
+    # empty would otherwise serve an empty space, and every synced client
+    # would delete its own copy of the notes.
+    enabled: false
+    # -- Repository to clone, usually the remote of the space's Git sync.
+    url: ""
+    # -- Branch to clone. Empty uses the remote's default branch.
+    branch: ""
+    # -- Space folder, relative to the data folder, such as `spaces/notes`.
+    path: ""
+
+networkPolicy:
+  # -- Create a NetworkPolicy for the pod.
+  enabled: false
+  # -- Ingress rules. Empty denies all ingress.
+  ingress: []
+  # -- Egress rules. Empty denies all egress; add DNS and the Git host when
+  # the restore or Git sync is used.
+  egress: []
+
+# -- Extra volumes of the pod.
+volumes: []
+# -- Extra volume mounts of the server.
+volumeMounts: []
+
+# -- Node selector.
+nodeSelector: {}
+# -- Tolerations.
+tolerations: []
+# -- Affinity.
+affinity: {}

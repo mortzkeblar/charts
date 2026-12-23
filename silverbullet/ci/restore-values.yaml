@@ -1,0 +1,25 @@
+# Rendered only: the restore and Git credentials, with a Gateway route
+git:
+  credentials:
+    existingSecret: silverbullet-git
+    url: https://gitlab.example.com
+  restore:
+    enabled: true
+    url: https://gitlab.example.com/notes/space.git
+    path: spaces/notes
+gateway:
+  enabled: true
+  parentRefs:
+    - name: private
+      namespace: gateways
+  hostnames:
+    - notes.example.com
+networkPolicy:
+  enabled: true
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gateways
+      ports:
+        - {protocol: TCP, port: 3000}

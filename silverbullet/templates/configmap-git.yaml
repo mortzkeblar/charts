@@ -1,0 +1,38 @@
+{{- include "silverbullet.validate" . }}
+{{- if or (include "silverbullet.gitCredentials" .) .Values.git.restore.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "silverbullet.fullname" . }}-git
+  labels:
+    {{- include "silverbullet.labels" . | nindent 4 }}
+data:
+  # Global git configuration of the server and the restore (GIT_CONFIG_GLOBAL).
+  # The helper only answers "get", so git never tries to write the read-only
+  # Secret, and only for URLs under git.credentials.url.
+  gitconfig: |
+    {{- if include "silverbullet.gitCredentials" . }}
+    [credential "{{ .Values.git.credentials.url }}"]
+    	helper = "!f() { test \"$1\" = get && cat /etc/silverbullet/git/credential; }; f"
+    {{- end }}
+    [init]
+    	defaultBranch = main
+  # Clones the repository into the space folder when that folder is missing or
+  # empty; otherwise does nothing. A failed clone stops the pod: an empty space
+  # would make every synced client delete its notes.
+  restore.sh: |
+    set -euo pipefail
+    dest="$SB_FOLDER/$RESTORE_PATH"
+    if [ -n "$(ls -A "$dest" 2>/dev/null)" ]; then
+      echo "restore: $dest has files, nothing to do"
+      exit 0
+    fi
+    tmp="$dest.restoring"
+    rm -rf "$tmp"
+    mkdir -p "$(dirname "$dest")"
+    echo "restore: $dest is missing or empty, cloning $RESTORE_URL"
+    git clone ${RESTORE_BRANCH:+--branch "$RESTORE_BRANCH"} -- "$RESTORE_URL" "$tmp"
+    rmdir "$dest" 2>/dev/null || true
+    mv "$tmp" "$dest"
+    echo "restore: done, $(git -C "$dest" rev-list --count HEAD) commits in $dest"
+{{- end }}

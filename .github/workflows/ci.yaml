@@ -46,6 +46,16 @@ jobs:
           kubectl -n silverbullet port-forward svc/silverbullet 3000:3000 &
           sleep 3
           curl -fsS http://127.0.0.1:3000/.instance
+      - name: Install tor-relay under Pod Security "restricted"
+        # A bridge and a middle relay, neither published: lyrebird must start
+        # with the one capability "restricted" allows
+        run: |
+          kubectl create namespace tor
+          kubectl label namespace tor pod-security.kubernetes.io/enforce=restricted
+          helm install bridge ./tor-relay -n tor -f tor-relay/ci/default-values.yaml --wait --timeout 5m
+          helm install middle ./tor-relay -n tor -f tor-relay/ci/middle-values.yaml --wait --timeout 5m
+          timeout 60 sh -c 'until kubectl -n tor logs deploy/bridge-tor-relay | grep -q "Registered server transport .obfs4."; do sleep 5; done'
+          kubectl -n tor exec deploy/middle-tor-relay -- cat /var/lib/tor/data/fingerprint
       - name: Show pods on failure
         if: failure()
         run: kubectl get pods,events -A -o wide

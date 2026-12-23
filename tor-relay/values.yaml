@@ -1,0 +1,201 @@
+# Default values for the tor-relay chart.
+# One release is one relay: one identity, one ORPort. Run several relays as
+# several releases, and declare them as one family (relay.family).
+
+image:
+  # -- Repository of the image, registry included. The obfs4 bridge image of
+  # the Tor Project: Tor from deb.torproject.org and lyrebird, on Debian, as the
+  # user `debian-tor` (UID 101). It serves every mode: the chart writes its own
+  # torrc and runs `tor` directly, without the image's start script.
+  repository: docker.io/thetorproject/obfs4-bridge
+  # -- Image tag. Empty uses the chart's appVersion. Append `@sha256:<digest>`
+  # to pin it.
+  tag: ""
+  # -- Image pull policy.
+  pullPolicy: IfNotPresent
+
+# -- Pull secrets for private registries.
+imagePullSecrets: []
+# -- Override the chart name.
+nameOverride: ""
+# -- Override the full name of every object.
+fullnameOverride: ""
+
+relay:
+  # -- `bridge` (a relay left out of the public list, reached through obfs4 by
+  # users whose network blocks Tor), `middle` (a public non-exit relay: middle,
+  # and guard once the network trusts it) or `exit`.
+  mode: bridge
+  # -- Nickname, 1 to 19 letters and digits. Required.
+  nickname: ""
+  # -- How the Tor Project reaches the operator (`ContactInfo`), such as an
+  # email address or the ContactInfo Information Sharing Specification. Required:
+  # a relay without one cannot be told about a problem.
+  contactInfo: ""
+  # -- Public IPv4 address or host name the relay announces (`Address`). Empty
+  # lets Tor guess it from the directory authorities; set it behind NAT.
+  address: ""
+  # -- ORPort, the port where the relay listens and the one it announces. Behind
+  # NAT or a load balancer, the public port must be the same.
+  orPort: 9001
+  # -- Publish the descriptor (`PublishServerDescriptor`). Off, the relay runs
+  # but nobody uses it: to test a deployment before it joins the network.
+  publishDescriptor: true
+  bandwidth:
+    # -- Average bandwidth for relayed traffic (`RelayBandwidthRate`), such as
+    # `5 MBytes`. Empty: no limit.
+    rate: ""
+    # -- Burst for relayed traffic (`RelayBandwidthBurst`). Empty: no limit.
+    burst: ""
+  accounting:
+    # -- Traffic allowed per period, in each direction (`AccountingMax`), such
+    # as `1 TBytes`. The relay hibernates when it is reached. Empty: no limit.
+    max: ""
+    # -- When the period starts (`AccountingStart`), such as `month 1 00:00`.
+    start: ""
+  # -- Fingerprints of the other relays of the same operator (`MyFamily`), so
+  # that no circuit uses two of them. Not used by bridges.
+  family: []
+  bridge:
+    # -- Port of obfs4, the one bridge users connect to. Behind NAT or a load
+    # balancer, the public port must be the same: lyrebird announces it.
+    obfs4Port: 9002
+    # -- How the Tor Project hands out the bridge (`BridgeDistribution`), such
+    # as `any`, `https`, `email`, `moat` or `none`. Empty: `any`.
+    distribution: ""
+  exit:
+    # -- Exit policy, one `ExitPolicy` line each, such as `accept *:443`.
+    # Required in mode `exit`; the chart adds `reject *:*` at the end. Read
+    # https://community.torproject.org/relay/community-resources/tor-exit-guidelines/
+    # first.
+    policy: []
+  metrics:
+    # -- Serve Prometheus metrics (`MetricsPort`) on a ClusterIP Service of its
+    # own, never on the relay's Service.
+    enabled: false
+    # -- Port of the metrics.
+    port: 9035
+    # -- Networks allowed to read them (`MetricsPortPolicy accept`). Required
+    # when enabled: Tor refuses every client by default, and the metrics tell
+    # a lot about the relay's traffic.
+    allowedNetworks: []
+  # -- More torrc lines, appended as they are.
+  extraConfig: ""
+
+serviceAccount:
+  # -- Create a ServiceAccount.
+  create: true
+  # -- Mount its token. Tor never calls the Kubernetes API.
+  automount: false
+  # -- Annotations of the ServiceAccount.
+  annotations: {}
+  # -- Name of the ServiceAccount. Empty uses the full name.
+  name: ""
+
+# -- Annotations of the pod.
+podAnnotations: {}
+# -- Labels of the pod.
+podLabels: {}
+
+# -- Pod security context, Pod Security Standards `restricted`, as the
+# `debian-tor` user of the image; `fsGroup` makes the volume writable by it.
+podSecurityContext:
+  runAsUser: 101
+  runAsGroup: 101
+  runAsNonRoot: true
+  fsGroup: 101
+  fsGroupChangePolicy: OnRootMismatch
+  seccompProfile:
+    type: RuntimeDefault
+
+# -- Container security context. In mode `bridge` the chart adds
+# `NET_BIND_SERVICE`: the image gives lyrebird that file capability, and the
+# kernel refuses to run a binary whose file capability is outside the bounding
+# set. It is the one capability `restricted` allows, and both ports are above
+# 1024.
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+service:
+  # -- Service type. The relay needs its ports reachable from the internet:
+  # `LoadBalancer` with a public address, or a port forward to it.
+  type: ClusterIP
+  # -- Annotations of the Service, such as the address a load balancer gives.
+  annotations: {}
+  # -- `externalTrafficPolicy` of a `LoadBalancer` or `NodePort` Service.
+  # `Local` keeps the clients' addresses.
+  externalTrafficPolicy: ""
+  # -- `loadBalancerClass` of a `LoadBalancer` Service.
+  loadBalancerClass: ""
+  # -- Node ports of a `NodePort` Service, `orPort` and `obfs4Port`. Empty:
+  # Kubernetes picks them, and they will not match the ports Tor announces.
+  nodePorts:
+    orPort: ""
+    obfs4Port: ""
+
+# -- Resources of tor. A busy relay takes about one core and 1 GiB.
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 1Gi
+
+probes:
+  startup:
+    # -- Enable the startup probe.
+    enabled: true
+    tcpSocket:
+      port: orport
+    periodSeconds: 5
+    failureThreshold: 60
+  liveness:
+    # -- Enable the liveness probe.
+    enabled: true
+    tcpSocket:
+      port: orport
+    periodSeconds: 60
+    failureThreshold: 3
+
+persistence:
+  # -- Keep the data directory on a PersistentVolumeClaim. It holds the identity
+  # keys of the relay: without them it starts again as a new relay, and loses
+  # the trust the network gave it (a bridge also changes its bridge line). Off,
+  # it is an `emptyDir`: only for tests.
+  enabled: true
+  # -- Use this claim instead of creating one, for a volume whose lifecycle is
+  # managed apart from the release.
+  existingClaim: ""
+  # -- Storage class. Empty uses the default; `-` sets `storageClassName: ""`.
+  storageClass: ""
+  # -- Access mode. One relay writes it.
+  accessMode: ReadWriteOnce
+  # -- Size of the volume. Keys, state and the cached consensus fit in 1 GiB.
+  size: 1Gi
+  # -- Keep the claim when the release is uninstalled
+  # (`helm.sh/resource-policy: keep`).
+  keep: true
+  # -- Annotations of the claim.
+  annotations: {}
+
+networkPolicy:
+  # -- Create a NetworkPolicy for the pod. Policies add up: where the namespace
+  # already declares its flows, leave it off.
+  enabled: false
+  # -- Ingress rules. Empty denies all ingress; a relay needs its ports open to
+  # every address, and the metrics to whoever reads them.
+  ingress: []
+  # -- Egress rules. Empty denies all egress; a relay connects to the ORPorts of
+  # other relays, on any port of any public address.
+  egress: []
+
+# -- Node selector.
+nodeSelector: {}
+# -- Tolerations.
+tolerations: []
+# -- Affinity.
+affinity: {}

@@ -1,0 +1,5 @@
+# Used by CI: a bridge on kind under Pod Security "restricted". It never joins the network
+relay:
+  nickname: ChartCiBridge
+  contactInfo: ci@example.org
+  publishDescriptor: false

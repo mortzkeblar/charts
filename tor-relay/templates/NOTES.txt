@@ -1,0 +1,25 @@
+{{- $r := .Values.relay }}
+Tor relay {{ $r.nickname }} ({{ $r.mode }}) is starting with its keys at /var/lib/tor/data.
+{{- if not $r.publishDescriptor }}
+
+Its descriptor is not published: the relay runs, but nobody uses it.
+{{- end }}
+
+Its ORPort {{ $r.orPort }}{{ if include "tor-relay.bridge" . }} and obfs4 port {{ $r.bridge.obfs4Port }}{{ end }} must be reachable
+from the internet on the same port numbers. Tor tests that itself; read the log:
+
+  kubectl -n {{ .Release.Namespace }} logs deploy/{{ include "tor-relay.fullname" . }} | grep -i reachab
+
+Its fingerprint:
+
+  kubectl -n {{ .Release.Namespace }} exec deploy/{{ include "tor-relay.fullname" . }} -- cat /var/lib/tor/data/fingerprint
+{{- if include "tor-relay.bridge" . }}
+
+Its bridge line, to share by hand when relay.bridge.distribution is `none`. Write
+the public address in place of <IP ADDRESS>:
+
+  kubectl -n {{ .Release.Namespace }} exec deploy/{{ include "tor-relay.fullname" . }} -- cat /var/lib/tor/data/bridgelines
+{{- end }}
+
+Relay Search finds it some hours after the first descriptor (a bridge, by its
+hashed fingerprint): https://metrics.torproject.org/rs.html

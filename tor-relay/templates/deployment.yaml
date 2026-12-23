@@ -1,0 +1,100 @@
+{{- $r := .Values.relay }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "tor-relay.fullname" . }}
+  labels:
+    {{- include "tor-relay.labels" . | nindent 4 }}
+spec:
+  # One identity, one relay: two pods with the same keys would announce the same
+  # relay twice, not even during a rollout
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "tor-relay.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        checksum/torrc: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "tor-relay.labels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "tor-relay.serviceAccountName" . }}
+      automountServiceAccountToken: {{ .Values.serviceAccount.automount }}
+      enableServiceLinks: false
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: tor
+          image: {{ include "tor-relay.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- include "tor-relay.securityContext" . | nindent 12 }}
+          # The chart's torrc, not the start script of the image, which writes one from variables
+          command: ["tor", "-f", "/etc/tor/torrc"]
+          ports:
+            - name: orport
+              containerPort: {{ $r.orPort }}
+              protocol: TCP
+            {{- if include "tor-relay.bridge" . }}
+            - name: obfs4
+              containerPort: {{ $r.bridge.obfs4Port }}
+              protocol: TCP
+            {{- end }}
+            {{- if $r.metrics.enabled }}
+            - name: metrics
+              containerPort: {{ $r.metrics.port }}
+              protocol: TCP
+            {{- end }}
+          {{- if .Values.probes.startup.enabled }}
+          startupProbe:
+            {{- omit .Values.probes.startup "enabled" | toYaml | nindent 12 }}
+          {{- end }}
+          {{- if .Values.probes.liveness.enabled }}
+          livenessProbe:
+            {{- omit .Values.probes.liveness "enabled" | toYaml | nindent 12 }}
+          {{- end }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: torrc
+              mountPath: /etc/tor/torrc
+              subPath: torrc
+              readOnly: true
+            - name: data
+              mountPath: /var/lib/tor
+      volumes:
+        - name: torrc
+          configMap:
+            name: {{ include "tor-relay.fullname" . }}
+        - name: data
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "tor-relay.claimName" . }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

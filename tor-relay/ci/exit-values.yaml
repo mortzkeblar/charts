@@ -1,0 +1,23 @@
+# Rendered only
+relay:
+  mode: exit
+  nickname: ChartCiExit
+  contactInfo: ci@example.org
+  address: 192.0.2.10
+  publishDescriptor: false
+  family:
+    - "$0123456789ABCDEF0123456789ABCDEF01234567"
+  exit:
+    policy:
+      - accept *:443
+  bandwidth:
+    rate: 5 MBytes
+    burst: 10 MBytes
+  accounting:
+    max: 1 TBytes
+    start: month 1 00:00
+  extraConfig: |
+    IPv6Exit 0
+service:
+  type: LoadBalancer
+  externalTrafficPolicy: Local

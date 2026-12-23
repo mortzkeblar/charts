@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1
+
+- The restore writes an empty `spaces.json` when the data folder holds only the
+  restored space, so SilverBullet runs its setup wizard. Before, it offered to
+  migrate the folder as a single space of an older version, and the migration
+  could not run because of the folder `spaces/`.
+
 ## 0.1.0
 
 - First release, forked from stone/helm-charts silverbullet 1.0.2 and adapted

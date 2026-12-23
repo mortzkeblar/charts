@@ -28,8 +28,15 @@ initContainer:
   # the pod's startup path.
   image:
     repository: docker.io/library/busybox
-    tag: "1.36"
+    tag: "1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662"
     pullPolicy: IfNotPresent
+  waitForValkey:
+    # -- Wait in `init-config` until Valkey answers, when `SEARXNG_VALKEY_URL` is set. SearXNG connects to it only
+    # when it starts: if Valkey starts later, the limiter stays off until SearXNG restarts.
+    enabled: true
+    # -- Seconds to wait before the pod fails and Kubernetes retries it.
+    # @schema type:integer;minimum:1
+    timeoutSeconds: 120
   # -- Minimum resources for `init-config`, needed under a LimitRange or a
   # Kyverno policy that requires requests on every container.
   resources:
@@ -272,6 +279,15 @@ config:
     general:
       debug: false
       instance_name: SearXNG
+      # -- URL or mailto: of whoever runs the instance. Wikipedia, Wikidata and
+      # OpenStreetMap do not load without it: Wikimedia asks for it in the
+      # User-Agent.
+      contact_url: ""
+    search:
+      # -- Answer formats. `json` serves scripts and tools.
+      formats:
+        - html
+        - json
       # -- /stats and /stats/errors expose which engines you use, error rates,
       # and timings on the same public listener. Off by default; turn on only
       # if you're actually scraping it (e.g. from an internal Prometheus).
@@ -294,10 +310,6 @@ config:
       public_instance: false
       image_proxy: true
       method: GET
-      search:
-        formats:
-          - html
-          - json
     # -- Extra engine overrides, appended as-is to `settings.yml`.
     engines:
       # Generales — índice propio, no bloquean
@@ -326,7 +338,12 @@ config:
         disabled: false
       - name: superuser
         disabled: false
+      # Not among the defaults of SearXNG, so written whole
       - name: serverfault
+        engine: stackexchange
+        shortcut: sf
+        api_site: serverfault
+        categories: [it, q&a]
         disabled: false
       - name: github
         disabled: false
@@ -467,26 +484,16 @@ config:
       - '(.*\.)?seriouseats\.com$'
       - '(.*\.)?minecraft\.wiki$'
     limiter.toml: |
-      [real_ip]
-      # Cuántos hops de X-Forwarded-For descontar para sacar la IP real.
-      # Detrás de Envoy Gateway esto NO es opcional: sin ajustarlo, todas
-      # las requests parecen venir del gateway y el rate limit aplica al
-      # cluster entero como si fuera un solo cliente.
-      x_for = 1
-      ipv4_prefix = 32
-      ipv6_prefix = 48
-
       [botdetection]
-      trusted_proxies = ["10.244.0.0/16"]   # CIDR de tus pods (donde vive Envoy)
       ipv4_prefix = 32
       ipv6_prefix = 48
-
-      [botdetection.ip_limit]
-      link_token = false
+      # The client comes from X-Forwarded-For only when the request comes from
+      # these addresses: the pods of the reverse proxy. Set your pod CIDR
+      trusted_proxies = ["10.244.0.0/16"]
 
       [botdetection.ip_lists]
-      pass_ip = ["10.0.0.0/8"]   # nodos + pods, para que las probes no molesten
-      block_ip = []
+      # The addresses of the SearXNG project pass by default
+      pass_searxng_org = false
 
   # -- Extra secret files mounted into `/etc/searxng`. If
   # `secretFiles["settings.yml"]` is set, it replaces the generated one.

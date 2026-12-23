@@ -161,3 +161,30 @@ corev1.Container.env is a list, not a nullable scalar.
 {{- define "searxng.createRuntimeEnvSecret" -}}
 {{- if or (and (or .Values.secret.create .Values.secret.value) (not .Values.secret.existingSecret) (not (hasKey .Values.env.values "SEARXNG_SECRET")) (not (hasKey .Values.env.secretValues "SEARXNG_SECRET"))) (gt (len .Values.env.secretValues) 0) (and (not (hasKey .Values.env.values "SEARXNG_VALKEY_URL")) (not (hasKey .Values.env.secretValues "SEARXNG_VALKEY_URL")) (not .Values.externalValkey.urlSecret.name) (or .Values.externalValkey.url .Values.valkey.enabled)) -}}true{{- end -}}
 {{- end -}}
+
+{{/*
+The envFrom and env of the searxng container. The init container gets them too, to find
+SEARXNG_VALKEY_URL wherever it comes from (generated, a literal or an existing Secret).
+*/}}
+{{- define "searxng.containerEnv" -}}
+{{- if or (eq (include "searxng.createRuntimeEnvSecret" .) "true") (gt (len .Values.env.existingSecrets) 0) (gt (len .Values.env.existingConfigMaps) 0) }}
+envFrom:
+  {{- if eq (include "searxng.createRuntimeEnvSecret" .) "true" }}
+  - secretRef:
+      name: {{ include "searxng.runtimeEnvSecretName" . }}
+  {{- end }}
+  {{- range .Values.env.existingSecrets }}
+  - secretRef:
+      name: {{ . }}
+  {{- end }}
+  {{- range .Values.env.existingConfigMaps }}
+  - configMapRef:
+      name: {{ . }}
+  {{- end }}
+{{- end }}
+{{- $envEntries := include "searxng.envEntries" . }}
+{{- if $envEntries }}
+env:
+  {{- $envEntries | nindent 2 }}
+{{- end }}
+{{- end -}}

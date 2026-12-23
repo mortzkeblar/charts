@@ -1,0 +1,124 @@
+# Default values for snowflake-proxy.
+# A Snowflake proxy keeps no state: each client is a WebRTC session that the
+# broker of the Tor Project assigns, relayed to its Snowflake bridge. So it
+# scales by replicas, and needs no inbound port.
+
+image:
+  # -- Repository of the image, registry included: the official image of the
+  # Tor Project, a static binary with the GeoIP files of Tor.
+  repository: docker.io/thetorproject/snowflake-proxy
+  # -- Image tag, with its digest. Empty uses the chart's appVersion, without
+  # digest.
+  tag: "v2.15.5@sha256:b0ac7c7b80b11f3d398ea53d6029b27b80ffcd86f4edf53e9863e2e075b38df1"
+  # -- Image pull policy.
+  pullPolicy: IfNotPresent
+
+# -- Image pull secrets.
+imagePullSecrets: []
+# -- Override the chart name.
+nameOverride: ""
+# -- Override the full name of the release.
+fullnameOverride: ""
+
+# -- Number of proxies. Each one polls the broker on its own and serves up to
+# `proxy.capacity` clients.
+replicaCount: 1
+
+proxy:
+  # -- Most clients served at once by each proxy (`-capacity`). `0` is no limit,
+  # the default of the proxy; a limit bounds the bandwidth and memory it takes.
+  capacity: 0
+  # -- UDP ports of the client connections, `"<min>:<max>"`
+  # (`-ephemeral-ports-range`), at least twice as wide as `capacity`. Only
+  # useful with those ports forwarded to the pod, which makes its NAT
+  # unrestricted; empty lets the proxy pick from a wide range.
+  ephemeralPortsRange: ""
+  # -- Interval of the summary in the log: connections and traffic
+  # (`-summary-interval`). `0s` disables it.
+  summaryInterval: 1h
+  # -- Interval of the test of the NAT type (`-nat-retest-interval`). `0s`
+  # disables it.
+  natRetestInterval: 24h
+  # -- More log lines (`-verbose`). Addresses stay out of the log either way.
+  verbose: false
+  # -- More arguments of the proxy, such as `-broker` or `-stun` to use other
+  # servers than those of the Tor Project.
+  extraArgs: []
+
+metrics:
+  # -- Prometheus metrics (`-metrics`) at `/internal/metrics`, on a ClusterIP
+  # Service of their own. They count connections and traffic, never addresses.
+  enabled: false
+  # -- Port of the metrics.
+  port: 9999
+
+serviceAccount:
+  # -- Create a ServiceAccount.
+  create: true
+  # -- Mount its token. The proxy never calls the Kubernetes API.
+  automount: false
+  # -- Annotations of the ServiceAccount.
+  annotations: {}
+  # -- Name of the ServiceAccount. Empty uses the full name.
+  name: ""
+
+# -- Annotations of the pod.
+podAnnotations: {}
+# -- Labels of the pod.
+podLabels: {}
+
+# -- Pod security context, Pod Security Standards `restricted`. The image
+# declares no user, so the chart runs it as `nobody`.
+podSecurityContext:
+  runAsUser: 65534
+  runAsGroup: 65534
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+
+# -- Container security context. The proxy needs no capability and writes no
+# file.
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+# -- Resources of the proxy. Its memory grows with the clients it serves.
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 512Mi
+
+# -- Liveness probe on the metrics, only when they are enabled: without them
+# the proxy listens on no port.
+livenessProbe:
+  httpGet:
+    path: /internal/metrics
+    port: metrics
+  periodSeconds: 30
+  failureThreshold: 3
+
+networkPolicy:
+  # -- Create a NetworkPolicy for the pod. Policies add up: where the namespace
+  # already declares its flows, leave it off.
+  enabled: false
+  # -- Ingress rules. Empty denies all ingress; only the metrics, if enabled,
+  # need one.
+  ingress: []
+  # -- Egress rules. Empty denies all egress. The proxy needs DNS, HTTPS (TCP
+  # 443) to the broker and the bridge, TCP 8443 to the NAT probe, STUN (UDP
+  # 19302 and 3478) and UDP to any port of the clients.
+  egress: []
+
+# -- Spread of the replicas. Empty spreads them across nodes when it can.
+topologySpreadConstraints: []
+# -- Node selector.
+nodeSelector: {}
+# -- Tolerations.
+tolerations: []
+# -- Affinity.
+affinity: {}

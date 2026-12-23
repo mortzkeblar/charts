@@ -5,7 +5,7 @@ create the administrator account first, before anyone else reaches it.
 {{- if .Values.git.restore.enabled }}
 
 The restore clones {{ .Values.git.restore.url }} into /data/{{ .Values.git.restore.path }}
-whenever that folder is missing or empty. After the wizard, create the space
-on that folder (Dashboard → New space), then connect its Git sync to the same
-repository with "Use server credentials".
+whenever that folder is missing or empty. In the wizard, give the first space
+the folder /data/{{ .Values.git.restore.path }}, then connect its Git sync to
+the same repository with "Use server credentials".
 {{- end }}

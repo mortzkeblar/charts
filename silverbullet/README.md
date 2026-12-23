@@ -34,7 +34,7 @@ attribution.
 ## Install with Helm
 
 ```bash
-helm install notes oci://ghcr.io/mortzkeblar/charts/silverbullet --version 0.1.0 \
+helm install notes oci://ghcr.io/mortzkeblar/charts/silverbullet --version 0.1.1 \
   --namespace notes --create-namespace
 ```
 
@@ -110,17 +110,22 @@ what was last pushed. SilverBullet's "managed" revisions use the Git repository
 already in the space folder, so the restored clone becomes the space's history,
 with the remote already set.
 
+SilverBullet takes a data folder that has files but no `spaces.json` for the
+single space of an older version, and offers to migrate it. When the data
+folder only holds what the restore wrote (and `lost+found`), the restore also
+writes an empty `spaces.json`, so the server runs its setup wizard instead.
+
 First setup, and after a lost volume:
 
 1. Deploy: the restore clones the repository into `/data/<path>`.
-2. Open the server and create the administrator in the setup wizard.
-3. In the Dashboard, create a space on the existing folder `<path>`: a folder
-   that already has notes gets no starter content.
-4. In the space settings, connect Git sync to the same repository with
+2. Open the server. The setup wizard asks for the administrator, then for the
+   first space: give it the folder `/data/<path>`. The wizard sees that the
+   folder already has notes and adds no starter content.
+3. In the space settings, connect Git sync to the same repository with
    **Use server credentials**.
 
 Desktop and browsers cannot sync while the account and the space do not exist
-yet, so they keep their copies until step 3.
+yet, so they keep their copies until step 2.
 
 ## Security headers
 

@@ -24,15 +24,29 @@ data:
     set -euo pipefail
     dest="$SB_FOLDER/$RESTORE_PATH"
     if [ -n "$(ls -A "$dest" 2>/dev/null)" ]; then
-      echo "restore: $dest has files, nothing to do"
-      exit 0
+      echo "restore: $dest has files, nothing to clone"
+    else
+      tmp="$dest.restoring"
+      rm -rf "$tmp"
+      mkdir -p "$(dirname "$dest")"
+      echo "restore: $dest is missing or empty, cloning $RESTORE_URL"
+      git clone ${RESTORE_BRANCH:+--branch "$RESTORE_BRANCH"} -- "$RESTORE_URL" "$tmp"
+      rmdir "$dest" 2>/dev/null || true
+      mv "$tmp" "$dest"
+      echo "restore: done, $(git -C "$dest" rev-list --count HEAD) commits in $dest"
     fi
-    tmp="$dest.restoring"
-    rm -rf "$tmp"
-    mkdir -p "$(dirname "$dest")"
-    echo "restore: $dest is missing or empty, cloning $RESTORE_URL"
-    git clone ${RESTORE_BRANCH:+--branch "$RESTORE_BRANCH"} -- "$RESTORE_URL" "$tmp"
-    rmdir "$dest" 2>/dev/null || true
-    mv "$tmp" "$dest"
-    echo "restore: done, $(git -C "$dest" rev-list --count HEAD) commits in $dest"
+    # SilverBullet takes a data folder with files and no spaces.json for the
+    # single space of an older version, and offers to migrate it, which fails
+    # on the folder spaces/. When the folder only holds what the restore wrote
+    # (and lost+found), an empty spaces.json makes it run the setup wizard,
+    # which creates the administrator and the space on the restored folder.
+    if [ ! -e "$SB_FOLDER/spaces.json" ] && [ ! -e "$SB_FOLDER/users.json" ]; then
+      others="$(ls -1 "$SB_FOLDER" | grep -v -x -F -e "${RESTORE_PATH%%/*}" -e lost+found || true)"
+      if [ -z "$others" ]; then
+        (umask 077 && printf '{}\n' > "$SB_FOLDER/spaces.json")
+        echo "restore: wrote an empty spaces.json, so the server runs its setup wizard"
+      else
+        echo "restore: $SB_FOLDER has other files and no spaces.json, so SilverBullet will offer a migration"
+      fi
+    fi
 {{- end }}

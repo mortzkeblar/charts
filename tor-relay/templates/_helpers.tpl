@@ -42,7 +42,7 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
 {{- define "tor-relay.image" -}}
-{{- printf "%s:%s" .Values.image.repository (.Values.image.tag | default .Chart.AppVersion) }}
+{{- printf "%s:%s" .Values.image.repository (required "image.tag is required: the image has no tag per version" .Values.image.tag) }}
 {{- end }}
 
 {{- define "tor-relay.claimName" -}}

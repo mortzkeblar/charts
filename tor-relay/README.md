@@ -57,6 +57,9 @@ announces the ports it listens on. So:
   the port.
 - Behind NAT, set `relay.address` to the public address; otherwise Tor guesses it
   from the directory authorities.
+- A load balancer that reaches the pods without node ports (Cilium, MetalLB,
+  kube-vip) takes `allocateLoadBalancerNodePorts: false`, and opens no port on
+  the nodes.
 - `externalTrafficPolicy: Local` keeps the clients' addresses, which Tor uses for
   its statistics by country.
 
@@ -68,6 +71,7 @@ relay:
 service:
   type: LoadBalancer
   externalTrafficPolicy: Local
+  allocateLoadBalancerNodePorts: false
 ```
 
 The log says whether the test passed:
@@ -191,6 +195,7 @@ accepts.
 | `service.labels` | `{}` | Labels, such as the one that selects an address pool |
 | `service.externalTrafficPolicy` | `""` | For `LoadBalancer` and `NodePort` |
 | `service.loadBalancerClass` | `""` | For `LoadBalancer` |
+| `service.allocateLoadBalancerNodePorts` | `true` | `false`: a `LoadBalancer` without node ports |
 | `service.nodePorts.*` | `""` | Node ports of a `NodePort` Service |
 | `resources` | 100m / 256Mi, limit 1Gi | Resources of tor |
 | `probes.*` | TCP on the ORPort | Startup and liveness probes |

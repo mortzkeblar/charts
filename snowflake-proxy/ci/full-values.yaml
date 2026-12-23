@@ -1,0 +1,39 @@
+# CI: every option on
+replicaCount: 2
+proxy:
+  capacity: 10
+  ephemeralPortsRange: "50000:50039"
+  summaryInterval: 30m
+  natRetestInterval: 12h
+  verbose: true
+  extraArgs:
+    - -covertdtls-config=randomizemimic
+metrics:
+  enabled: true
+  port: 9999
+networkPolicy:
+  enabled: true
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - { protocol: TCP, port: 9999 }
+  egress:
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]
+      ports:
+        - { protocol: TCP, port: 443 }
+        - { protocol: TCP, port: 8443 }
+        - { protocol: UDP }

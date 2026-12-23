@@ -1,0 +1,11 @@
+{{ include "snowflake-proxy.fullname" . }}: {{ .Values.replicaCount }} Snowflake proxy(ies), capacity {{ if eq (int .Values.proxy.capacity) 0 }}unlimited{{ else }}{{ int .Values.proxy.capacity }}{{ end }} each.
+
+The NAT type the broker uses to match clients, and the summary of each interval:
+
+  kubectl -n {{ .Release.Namespace }} logs deploy/{{ include "snowflake-proxy.fullname" . }} | grep -E "NAT type|In the last"
+
+"restricted" serves fewer clients than "unrestricted"; see the README, NAT type.
+{{- if .Values.metrics.enabled }}
+
+Metrics: http://{{ include "snowflake-proxy.fullname" . }}-metrics.{{ .Release.Namespace }}.svc:{{ int .Values.metrics.port }}/internal/metrics
+{{- end }}

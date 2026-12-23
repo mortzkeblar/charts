@@ -56,6 +56,16 @@ jobs:
           helm install middle ./tor-relay -n tor -f tor-relay/ci/middle-values.yaml --wait --timeout 5m
           timeout 60 sh -c 'until kubectl -n tor logs deploy/bridge-tor-relay | grep -q "Registered server transport .obfs4."; do sleep 5; done'
           kubectl -n tor exec deploy/middle-tor-relay -- cat /var/lib/tor/data/fingerprint
+      - name: Install snowflake-proxy under Pod Security "restricted"
+        # It must start without capabilities, and serve its metrics
+        run: |
+          kubectl create namespace snowflake
+          kubectl label namespace snowflake pod-security.kubernetes.io/enforce=restricted
+          helm install snowflake ./snowflake-proxy -n snowflake --set metrics.enabled=true --wait --timeout 5m
+          timeout 60 sh -c 'until kubectl -n snowflake logs deploy/snowflake-snowflake-proxy | grep -q "Proxy starting"; do sleep 5; done'
+          kubectl -n snowflake port-forward svc/snowflake-snowflake-proxy-metrics 9999:9999 &
+          sleep 3
+          curl -fsS http://127.0.0.1:9999/internal/metrics | grep tor_snowflake_proxy
       - name: Show pods on failure
         if: failure()
         run: kubectl get pods,events -A -o wide

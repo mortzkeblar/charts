@@ -1,0 +1,35 @@
+apiVersion: v2
+name: snowflake-proxy
+description: A standalone Snowflake proxy of the Tor Project, which helps censored users reach Tor over WebRTC
+type: application
+version: 0.1.0
+# The version of the proxy; values.yaml pins its image by tag and digest
+appVersion: "v2.15.5"
+kubeVersion: ">=1.27.0-0"
+home: https://github.com/mortzkeblar/charts/tree/main/snowflake-proxy
+icon: https://community.torproject.org/static/images/tor-logo@2x.png
+sources:
+  - https://github.com/mortzkeblar/charts
+  - https://gitlab.torproject.org/tpo/anti-censorship/pluggable-transports/snowflake
+maintainers:
+  - name: mortzkeblar
+    url: https://github.com/mortzkeblar
+keywords:
+  - tor
+  - snowflake
+  - webrtc
+  - privacy
+  - anti-censorship
+annotations:
+  artifacthub.io/category: networking
+  artifacthub.io/license: Apache-2.0
+  artifacthub.io/images: |
+    - name: proxy
+      image: docker.io/thetorproject/snowflake-proxy:v2.15.5@sha256:b0ac7c7b80b11f3d398ea53d6029b27b80ffcd86f4edf53e9863e2e075b38df1
+  artifacthub.io/links: |
+    - name: chart source
+      url: https://github.com/mortzkeblar/charts/tree/main/snowflake-proxy
+    - name: proxy source
+      url: https://gitlab.torproject.org/tpo/anti-censorship/pluggable-transports/snowflake
+    - name: standalone proxy guide
+      url: https://community.torproject.org/relay/setup/snowflake/standalone/

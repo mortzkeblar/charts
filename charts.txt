@@ -3,4 +3,5 @@
 proxmox-talos-cluster
 searxng
 silverbullet
+snowflake-proxy
 tor-relay

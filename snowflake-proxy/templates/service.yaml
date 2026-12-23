@@ -1,0 +1,18 @@
+{{- if .Values.metrics.enabled }}
+# Only for the metrics: clients reach the proxy over WebRTC, not through a Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "snowflake-proxy.fullname" . }}-metrics
+  labels:
+    {{- include "snowflake-proxy.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: metrics
+      port: {{ int .Values.metrics.port }}
+      targetPort: metrics
+      protocol: TCP
+  selector:
+    {{- include "snowflake-proxy.selectorLabels" . | nindent 4 }}
+{{- end }}

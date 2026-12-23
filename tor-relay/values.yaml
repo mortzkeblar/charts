@@ -126,6 +126,9 @@ service:
   type: ClusterIP
   # -- Annotations of the Service, such as the address a load balancer gives.
   annotations: {}
+  # -- Labels of the Service, such as the one a load balancer selects its
+  # address pool by.
+  labels: {}
   # -- `externalTrafficPolicy` of a `LoadBalancer` or `NodePort` Service.
   # `Local` keeps the clients' addresses.
   externalTrafficPolicy: ""

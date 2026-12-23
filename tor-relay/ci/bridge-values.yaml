@@ -11,4 +11,6 @@ relay:
     allowedNetworks: [10.0.0.0/8]
 service:
   type: LoadBalancer
+  labels:
+    example.org/address-pool: public
   externalTrafficPolicy: Local

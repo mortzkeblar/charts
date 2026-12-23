@@ -188,6 +188,7 @@ accepts.
 | `securityContext` | read-only root, no capabilities | Container security context; a bridge adds `NET_BIND_SERVICE` |
 | `service.type` | `ClusterIP` | Service type |
 | `service.annotations` | `{}` | Annotations, such as the address of a load balancer |
+| `service.labels` | `{}` | Labels, such as the one that selects an address pool |
 | `service.externalTrafficPolicy` | `""` | For `LoadBalancer` and `NodePort` |
 | `service.loadBalancerClass` | `""` | For `LoadBalancer` |
 | `service.nodePorts.*` | `""` | Node ports of a `NodePort` Service |

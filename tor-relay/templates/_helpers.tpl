@@ -96,6 +96,9 @@ Fails the render on values that would deploy something unsafe or broken.
 {{- if ne (len $ports) (len (uniq $ports)) }}
 {{- fail "relay.orPort, relay.bridge.obfs4Port and relay.metrics.port must differ" }}
 {{- end }}
+{{- if not (has (toString $r.orPortFamily) (list "" "ipv4" "ipv6")) }}
+{{- fail "relay.orPortFamily must be empty, ipv4 or ipv6" }}
+{{- end }}
 {{- if and (eq $r.mode "exit") (not $r.exit.policy) }}
 {{- fail "relay.exit.policy is required in mode exit" }}
 {{- end }}

@@ -39,6 +39,12 @@ relay:
   # -- ORPort, the port where the relay listens and the one it announces. Behind
   # NAT or a load balancer, the public port must be the same.
   orPort: 9001
+  # -- Address family of the ORPort. Empty: IPv4 and IPv6, as Tor does by
+  # default. `ipv4`: IPv4 only (`IPv4Only`), and Tor neither discovers nor
+  # announces an IPv6 address (`AddressDisableIPv6`). `ipv6`: IPv6 only
+  # (`IPv6Only`), which needs pods with IPv6: the probes and the Service reach
+  # the ORPort on the pod address.
+  orPortFamily: ""
   # -- Publish the descriptor (`PublishServerDescriptor`). Off, the relay runs
   # but nobody uses it: to test a deployment before it joins the network.
   publishDescriptor: true

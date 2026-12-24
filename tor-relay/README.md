@@ -175,6 +175,7 @@ accepts.
 | `relay.contactInfo` | `""` | `ContactInfo`, required |
 | `relay.address` | `""` | Public address (`Address`) |
 | `relay.orPort` | `9001` | ORPort, the same inside and outside |
+| `relay.orPortFamily` | `""` | `ipv4` or `ipv6` only; empty for both. `ipv6` needs pods with IPv6 |
 | `relay.publishDescriptor` | `true` | `PublishServerDescriptor`; off to test |
 | `relay.bandwidth.rate` | `""` | `RelayBandwidthRate` |
 | `relay.bandwidth.burst` | `""` | `RelayBandwidthBurst` |

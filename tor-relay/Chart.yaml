@@ -2,7 +2,7 @@ apiVersion: v2
 name: tor-relay
 description: A Tor relay (middle/guard, obfs4 bridge or exit) on the official image of the Tor Project
 type: application
-version: 0.1.2
+version: 0.1.3
 # The version of Tor in the default image (values.yaml, image.tag), which also has lyrebird 0.9.0
 appVersion: "0.4.9.15"
 kubeVersion: ">=1.27.0-0"

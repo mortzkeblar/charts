@@ -14,7 +14,15 @@ data:
     {{- with $r.address }}
     Address {{ . }}
     {{- end }}
+    {{- if eq $r.orPortFamily "ipv4" }}
+    ORPort {{ $r.orPort }} IPv4Only
+    # Nor discover nor announce an IPv6 address
+    AddressDisableIPv6 1
+    {{- else if eq $r.orPortFamily "ipv6" }}
+    ORPort {{ $r.orPort }} IPv6Only
+    {{- else }}
     ORPort {{ $r.orPort }}
+    {{- end }}
     {{- if not $r.publishDescriptor }}
     PublishServerDescriptor 0
     {{- end }}

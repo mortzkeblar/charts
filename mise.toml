@@ -1,0 +1,20 @@
+# Repo tools. mise loads them on entering the directory.
+#   mise install       (once per machine, or when a version changes)
+#   mise run lint      (helm lint and render of every chart, as CI runs it)
+# Exact versions here, checksums in mise.lock. The same versions as kube-base-services.
+[tools]
+helm = "4.3.3"
+# Schema validation of the rendered manifests:  helm template ... | kubeconform -strict -summary
+kubeconform = "0.8.0"
+# Insecure configuration in the rendered manifests:  trivy config <dir>
+trivy = "0.77.0"
+# A local cluster for the install test of .github/workflows/ci.yaml
+kind = "0.33.0"
+kubectl = "1.36.0"
+# Digest of an image or a chart package:  crane digest <ref>
+crane = "0.22.1"
+yq = "4.55.1"
+
+[tasks.lint]
+description = "Lint and render every chart in charts.txt with its ci/ values (scripts/lint.sh)"
+run = "scripts/lint.sh"

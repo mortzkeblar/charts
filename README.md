@@ -4,6 +4,7 @@ Helm charts I use in my homelab.
 
 | Chart | Description |
 |---|---|
+| [cyberchef](cyberchef) | CyberChef, the web app of GCHQ for encoding, encryption and data analysis |
 | [proxmox-talos-cluster](proxmox-talos-cluster) | Talos Linux cluster on Proxmox VE, managed by Cluster API |
 | [searxng](searxng) | SearXNG metasearch engine, with optional Valkey |
 | [silverbullet](silverbullet) | SilverBullet 3 server, with a space restored from Git when its disk comes back empty |

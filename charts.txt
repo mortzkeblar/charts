@@ -1,5 +1,6 @@
 # Charts built and published by CI (one directory per line).
 # memos is left out until its upstream license is sorted out.
+cyberchef
 proxmox-talos-cluster
 searxng
 silverbullet

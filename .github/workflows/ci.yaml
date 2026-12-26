@@ -66,6 +66,11 @@ jobs:
           kubectl -n snowflake port-forward svc/snowflake-snowflake-proxy-metrics 9999:9999 &
           sleep 3
           curl -fsS http://127.0.0.1:9999/internal/metrics | grep tor_snowflake_proxy
+      - name: Install cyberchef under Pod Security "restricted"
+        run: |
+          kubectl create namespace cyberchef
+          kubectl label namespace cyberchef pod-security.kubernetes.io/enforce=restricted
+          helm install cyberchef ./cyberchef -n cyberchef --wait --timeout 5m
       - name: Show pods on failure
         if: failure()
         run: kubectl get pods,events -A -o wide

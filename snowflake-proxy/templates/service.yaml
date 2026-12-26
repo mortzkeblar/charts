@@ -1,5 +1,46 @@
+{{- if .Values.service.enabled }}
+{{- include "snowflake-proxy.validate" . }}
+{{- $s := .Values.service }}
+{{- $range := splitList ":" .Values.proxy.ephemeralPortsRange }}
+# The UDP ports of the client connections, the same number outside and inside: the proxy announces
+# the port it uses
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "snowflake-proxy.fullname" . }}
+  labels:
+    {{- include "snowflake-proxy.labels" . | nindent 4 }}
+    {{- with $s.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  {{- with $s.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ $s.type }}
+  {{- if and $s.externalTrafficPolicy (has $s.type (list "LoadBalancer" "NodePort")) }}
+  externalTrafficPolicy: {{ $s.externalTrafficPolicy }}
+  {{- end }}
+  {{- if eq $s.type "LoadBalancer" }}
+  {{- with $s.loadBalancerClass }}
+  loadBalancerClass: {{ . }}
+  {{- end }}
+  allocateLoadBalancerNodePorts: {{ $s.allocateLoadBalancerNodePorts }}
+  {{- end }}
+  ports:
+    {{- range $port := untilStep (index $range 0 | int) (add (index $range 1 | int) 1 | int) 1 }}
+    - name: udp-{{ $port }}
+      port: {{ $port }}
+      targetPort: {{ $port }}
+      protocol: UDP
+    {{- end }}
+  selector:
+    {{- include "snowflake-proxy.selectorLabels" . | nindent 4 }}
+{{- end }}
 {{- if .Values.metrics.enabled }}
-# Only for the metrics: clients reach the proxy over WebRTC, not through a Service
+---
+# Only for the metrics, inside the cluster
 apiVersion: v1
 kind: Service
 metadata:

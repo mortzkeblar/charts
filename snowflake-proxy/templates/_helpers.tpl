@@ -62,8 +62,21 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- if or (lt $min 1025) (gt $max 65535) (ge $min $max) }}
 {{- fail "proxy.ephemeralPortsRange must go up from 1025 or more to 65535 or less" }}
 {{- end }}
-{{- if and (gt (int $p.capacity) 0) (lt (sub $max $min) (mul 2 (int $p.capacity))) }}
+{{- /* Both ends count: 50000:50019 is 20 ports */}}
+{{- if and (gt (int $p.capacity) 0) (lt (add (sub $max $min) 1) (mul 2 (int $p.capacity))) }}
 {{- fail "proxy.ephemeralPortsRange must be at least twice as wide as proxy.capacity" }}
+{{- end }}
+{{- end }}
+{{- if .Values.service.enabled }}
+{{- if not $p.ephemeralPortsRange }}
+{{- fail "service.enabled needs proxy.ephemeralPortsRange: the Service publishes that range" }}
+{{- end }}
+{{- if ne (int .Values.replicaCount) 1 }}
+{{- fail "service.enabled needs replicaCount: 1: every replica would take the same ports, and a forward reaches one" }}
+{{- end }}
+{{- $range := splitList ":" $p.ephemeralPortsRange }}
+{{- if gt (sub (index $range 1 | int) (index $range 0 | int)) 99 }}
+{{- fail "proxy.ephemeralPortsRange may span 100 ports at most with service.enabled: each port is an entry of the Service" }}
 {{- end }}
 {{- end }}
 {{- range list $p.summaryInterval $p.natRetestInterval }}

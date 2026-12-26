@@ -45,6 +45,28 @@ proxy:
   # servers than those of the Tor Project.
   extraArgs: []
 
+service:
+  # -- A Service for the UDP ports of `proxy.ephemeralPortsRange`, one entry
+  # per port, so that a port forward of that range reaches the proxy and its NAT
+  # becomes unrestricted. Needs the range and one replica.
+  enabled: false
+  # -- Service type: `LoadBalancer` for an address the router forwards to.
+  type: LoadBalancer
+  # -- Annotations of the Service, such as the address a load balancer gives.
+  annotations: {}
+  # -- Labels of the Service, such as the one a load balancer selects its
+  # address pool by.
+  labels: {}
+  # -- `externalTrafficPolicy` of a `LoadBalancer` or `NodePort` Service.
+  # `Local` keeps the clients' addresses and ports.
+  externalTrafficPolicy: Local
+  # -- `loadBalancerClass` of a `LoadBalancer` Service.
+  loadBalancerClass: ""
+  # -- Whether a `LoadBalancer` Service also takes node ports, one per port of
+  # the range. `false` where the load balancer does not need them (Cilium,
+  # MetalLB, kube-vip).
+  allocateLoadBalancerNodePorts: true
+
 metrics:
   # -- Prometheus metrics (`-metrics`) at `/internal/metrics`, on a ClusterIP
   # Service of their own. They count connections and traffic, never addresses.

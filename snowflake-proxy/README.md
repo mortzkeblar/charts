@@ -11,6 +11,7 @@ The chart runs the official image of the Tor Project,
 
 - A Deployment of stateless proxies: more replicas serve more clients
 - The limit of clients per proxy, and the UDP port range of their connections
+- An optional Service that publishes that range, for an unrestricted NAT
 - Optional Prometheus metrics on a ClusterIP Service of their own
 - Optional NetworkPolicy
 - Values that would break the proxy fail the render: a capacity that is not a
@@ -25,14 +26,14 @@ The chart runs the official image of the Tor Project,
 - Pod Security Standards `restricted`: UID/GID 65534 (`nobody`; the image
   declares no user), `readOnlyRootFilesystem: true`,
   `seccompProfile: RuntimeDefault`, every capability dropped
-- No Service, no PersistentVolumeClaim: the proxy listens on no port, and keeps
-  nothing between restarts
+- No Service, no PersistentVolumeClaim: the proxy listens on no port until you
+  publish a port range, and keeps nothing between restarts
 - Metrics and NetworkPolicy disabled
 
 ## Install with Helm
 
 ```bash
-helm install snowflake oci://ghcr.io/mortzkeblar/charts/snowflake-proxy --version 0.1.0 \
+helm install snowflake oci://ghcr.io/mortzkeblar/charts/snowflake-proxy --version 0.2.0 \
   --namespace snowflake --create-namespace \
   --set proxy.capacity=20
 ```
@@ -67,10 +68,32 @@ clients that can reach it:
 - **restricted**: only clients whose own NAT is open, so fewer of them.
 
 Behind a router that masquerades, the proxy is usually restricted. To make it
-unrestricted, set `proxy.ephemeralPortsRange` (at least twice as wide as
-`proxy.capacity`) and forward that UDP range from the public address to the
-pod, without translating the ports. Each replica needs its own range and its
-own forward, so this suits one replica, or a pod on the host network.
+unrestricted:
+
+1. Set `proxy.ephemeralPortsRange`, at least twice as wide as
+   `proxy.capacity` (both ends count: `50000:50019` is 20 ports).
+2. Set `service.enabled`: a `LoadBalancer` Service with one UDP entry per port
+   of the range, at most 100, and the same numbers inside and outside.
+3. Forward that UDP range from the public address to the address of the
+   Service, without translating the ports, through every NAT on the way.
+
+The proxy learns its public port from STUN, through the NAT of its outbound
+traffic, and announces it. That port must be the one forwarded, so the NATs on
+the way must keep the source port, which a masquerade does when the port is
+free. The NAT type in the log says whether it worked.
+
+The Service needs one replica: a forward reaches one pod, and every replica
+would take the same ports. With it, the Deployment uses the `Recreate`
+strategy.
+
+```yaml
+proxy:
+  capacity: 20
+  ephemeralPortsRange: "50000:50039"
+service:
+  enabled: true
+  allocateLoadBalancerNodePorts: false
+```
 
 ## Sharing an address with a bridge
 
@@ -91,6 +114,13 @@ another outbound address.
 | `proxy.natRetestInterval` | `24h` | Interval of the NAT test; `0s` disables it |
 | `proxy.verbose` | `false` | More log lines |
 | `proxy.extraArgs` | `[]` | More arguments, such as `-broker` or `-stun` |
+| `service.enabled` | `false` | A Service for the UDP range; needs the range and one replica |
+| `service.type` | `LoadBalancer` | Service type |
+| `service.annotations` | `{}` | Annotations, such as the address of a load balancer |
+| `service.labels` | `{}` | Labels, such as the one that selects an address pool |
+| `service.externalTrafficPolicy` | `Local` | For `LoadBalancer` and `NodePort` |
+| `service.loadBalancerClass` | `""` | For `LoadBalancer` |
+| `service.allocateLoadBalancerNodePorts` | `true` | `false`: a `LoadBalancer` without node ports |
 | `metrics.enabled` | `false` | Metrics at `/internal/metrics`, on their own Service |
 | `metrics.port` | `9999` | Port of the metrics |
 | `serviceAccount.*` | created, token not mounted | ServiceAccount |

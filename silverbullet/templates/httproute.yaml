@@ -26,6 +26,8 @@ spec:
       filters:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+      timeouts:
+        request: 0s
       backendRefs:
         - name: {{ include "silverbullet.fullname" . }}
           port: {{ .Values.service.port }}

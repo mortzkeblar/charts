@@ -34,7 +34,7 @@ attribution.
 ## Install with Helm
 
 ```bash
-helm install notes oci://ghcr.io/mortzkeblar/charts/silverbullet --version 0.1.1 \
+helm install notes oci://ghcr.io/mortzkeblar/charts/silverbullet --version 0.1.2 \
   --namespace notes --create-namespace
 ```
 

@@ -9,6 +9,12 @@ metadata:
 spec:
   # No state: a new pod is a new proxy, and the broker hands it new clients
   replicas: {{ .Values.replicaCount }}
+  {{- if .Values.service.enabled }}
+  # One pod behind the forwarded ports: during a rolling update the Service would split the
+  # clients between the old proxy and the new one
+  strategy:
+    type: Recreate
+  {{- end }}
   selector:
     matchLabels:
       {{- include "snowflake-proxy.selectorLabels" . | nindent 6 }}

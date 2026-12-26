@@ -2,7 +2,7 @@ apiVersion: v2
 name: snowflake-proxy
 description: A standalone Snowflake proxy of the Tor Project, which helps censored users reach Tor over WebRTC
 type: application
-version: 0.1.0
+version: 0.2.0
 # The version of the proxy; values.yaml pins its image by tag and digest
 appVersion: "v2.15.5"
 kubeVersion: ">=1.27.0-0"

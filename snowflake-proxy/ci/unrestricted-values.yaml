@@ -1,0 +1,9 @@
+# CI: one proxy behind a forwarded UDP range, so that its NAT is unrestricted
+proxy:
+  capacity: 10
+  ephemeralPortsRange: "50000:50019"
+service:
+  enabled: true
+  allocateLoadBalancerNodePorts: false
+  labels:
+    example.org/address-pool: public

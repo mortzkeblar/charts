@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+
+- The timeout for the HTTPRoute is set to 0s because gateways such as Envoy,
+  which have a timeout limit of 15s, cut off requests used by sb—specifically
+  /<space>/.events—which in Firefox resulted in the error NS_ERROR_NET_PARTIAL_TRANSFER.
+
 ## 0.1.1
 
 - The restore writes an empty `spaces.json` when the data folder holds only the

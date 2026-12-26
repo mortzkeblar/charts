@@ -1,0 +1,13 @@
+# CI: published on an existing Gateway, with a security header
+gateway:
+  enabled: true
+  parentRefs:
+    - name: example
+      namespace: gateways
+  hostnames: [cyberchef.example.org]
+  filters:
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        set:
+          - name: X-Content-Type-Options
+            value: nosniff

@@ -1,0 +1,28 @@
+apiVersion: v2
+name: cyberchef
+description: CyberChef, the web app of GCHQ for encoding, encryption, compression and data analysis in the browser
+type: application
+version: 0.1.0
+# The version of CyberChef; values.yaml pins its image by tag and digest
+appVersion: "11.7.0"
+kubeVersion: ">=1.27.0-0"
+home: https://github.com/mortzkeblar/charts/tree/main/cyberchef
+icon: https://raw.githubusercontent.com/gchq/CyberChef/master/src/web/static/images/cyberchef-128x128.png
+sources:
+  - https://github.com/mortzkeblar/charts
+  - https://github.com/gchq/CyberChef
+maintainers:
+  - name: mortzkeblar
+    url: https://github.com/mortzkeblar
+keywords:
+  - cyberchef
+  - encoding
+  - encryption
+  - forensics
+  - security
+annotations:
+  artifacthub.io/category: security
+  artifacthub.io/license: Apache-2.0
+  artifacthub.io/images: |
+    - name: cyberchef
+      image: ghcr.io/gchq/cyberchef:11.7.0@sha256:a9a35401a497fa2319d920e06b9e9bfeecb19b99fc9331ce21a5eefc61256c87

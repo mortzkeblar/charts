@@ -1,0 +1,3 @@
+CyberChef {{ .Chart.AppVersion }}. Without a route, reach it with:
+
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "cyberchef.fullname" . }} 8080:{{ .Values.service.port }}

@@ -1,0 +1,75 @@
+# Default values for cyberchef.
+# CyberChef is a static page: every operation runs in the browser, and the server
+# keeps nothing and never sees the data.
+
+image:
+  # -- Repository of the image, registry included: the official one of GCHQ.
+  repository: ghcr.io/gchq/cyberchef
+  # -- Image tag, with its digest. Empty uses the chart's appVersion, without
+  # digest.
+  tag: "11.7.0@sha256:a9a35401a497fa2319d920e06b9e9bfeecb19b99fc9331ce21a5eefc61256c87"
+  # -- Image pull policy.
+  pullPolicy: IfNotPresent
+
+# -- Image pull secrets.
+imagePullSecrets: []
+# -- Override the chart name.
+nameOverride: ""
+# -- Override the full name of the release.
+fullnameOverride: ""
+
+# -- Number of replicas.
+replicaCount: 1
+
+# -- Annotations of the pod.
+podAnnotations: {}
+# -- Labels of the pod.
+podLabels: {}
+
+# -- Pod security context, Pod Security Standards `restricted`. 101 is the user
+# of the image.
+podSecurityContext:
+  runAsUser: 101
+  runAsGroup: 101
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+
+# -- Container security context. nginx only writes in `/tmp`, an `emptyDir`.
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+service:
+  # -- Service type.
+  type: ClusterIP
+  # -- Service port. The container always listens on 8080.
+  port: 8080
+
+gateway:
+  # -- Create a Gateway API `HTTPRoute` attached to an existing Gateway.
+  enabled: false
+  # -- Gateways the route attaches to. Required when enabled.
+  parentRefs: []
+  # -- Host names of the route.
+  hostnames: []
+  # -- Route filters, such as a `ResponseHeaderModifier` with security headers.
+  filters: []
+
+# -- Resources. The server only sends files.
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 128Mi
+
+# -- Node selector.
+nodeSelector: {}
+# -- Tolerations.
+tolerations: []
+# -- Affinity.
+affinity: {}
